@@ -1,0 +1,55 @@
+name: Build Editroom Chinese macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-26
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Unpack localized source
+        run: |
+          set -euo pipefail
+          mkdir source
+          unzip -q Editroom-source.zip -d source
+          test -f source/Editroom.xcodeproj/project.pbxproj
+
+      - name: Show build environment
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Build unsigned app
+        run: |
+          set -euo pipefail
+          DERIVED_DATA="$RUNNER_TEMP/editroom-derived-data"
+          xcodebuild \
+            -project source/Editroom.xcodeproj \
+            -scheme Editroom \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package app
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/editroom-derived-data/Build/Products/Release/Editroom.app"
+          test -d "$APP"
+          codesign --deep --force --sign - "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" Editroom-1.6-zh-Hans-macOS.zip
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Editroom-1.6-zh-Hans-macOS
+          path: Editroom-1.6-zh-Hans-macOS.zip
+          retention-days: 14
