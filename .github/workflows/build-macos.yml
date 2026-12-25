@@ -7,24 +7,20 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15-intel
-
+    runs-on: macos-14
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Unpack localized source
         run: |
           set -euo pipefail
           mkdir source
           unzip -q Editroom-source.zip -d source
           test -f source/Editroom.xcodeproj/project.pbxproj
-
       - name: Show build environment
         run: |
           sw_vers
           xcodebuild -version
-
       - name: Build unsigned app
         run: |
           set -euo pipefail
@@ -38,7 +34,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
-
       - name: Package app
         run: |
           set -euo pipefail
@@ -46,7 +41,6 @@ jobs:
           test -d "$APP"
           codesign --deep --force --sign - "$APP"
           ditto -c -k --sequesterRsrc --keepParent "$APP" Editroom-1.6-zh-Hans-macOS.zip
-
       - name: Upload app artifact
         uses: actions/upload-artifact@v4
         with:
