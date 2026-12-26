@@ -1,9 +1,11 @@
 name: Build Editroom Chinese macOS app
 
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
 
 jobs:
   build:
@@ -15,7 +17,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir source
-          unzip -q Editroom-source.zip -d source
+          unzip -q Editroom-source-fixed.zip -d source
           test -f source/Editroom.xcodeproj/project.pbxproj
       - name: Show build environment
         run: |
@@ -34,18 +36,3 @@ jobs:
             -jobs 2 \
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=YES \
-            SWIFT_VERSION=5.0 \
-            SWIFT_STRICT_CONCURRENCY=minimal \
-            SWIFT_TREAT_WARNINGS_AS_ERRORS=NO \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-          APP_PATH="$DERIVED_DATA/Build/Products/Release/Editroom.app"
-          test -d "$APP_PATH"
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" Editroom-1.6-zh-Hans-macOS.zip
-      - name: Upload app
-        uses: actions/upload-artifact@v4
-        with:
-          name: Editroom-1.6-zh-Hans-macOS
-          path: Editroom-1.6-zh-Hans-macOS.zip
-          if-no-files-found: error
