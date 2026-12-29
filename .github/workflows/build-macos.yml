@@ -1,11 +1,9 @@
 name: Build Editroom Chinese macOS app
 
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
 
 jobs:
   build:
@@ -13,16 +11,19 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
       - name: Unpack localized source
         run: |
           set -euo pipefail
           mkdir source
           unzip -q Editroom-source-fixed.zip -d source
           test -f source/Editroom.xcodeproj/project.pbxproj
+
       - name: Show build environment
         run: |
           sw_vers
           xcodebuild -version
+
       - name: Build unsigned app
         run: |
           set -euo pipefail
@@ -34,5 +35,22 @@ jobs:
             -destination 'generic/platform=macOS' \
             -derivedDataPath "$DERIVED_DATA" \
             -jobs 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=YES \
+            ONLY_ACTIVE_ARCH=YES
+
+      - name: Package app
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/editroom-derived-data/Build/Products/Release/Editroom.app"
+          test -d "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" Editroom-Chinese-macOS.zip
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Editroom-Chinese-macOS
+          path: Editroom-Chinese-macOS.zip
+          if-no-files-found: error
